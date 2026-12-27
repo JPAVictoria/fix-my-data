@@ -144,6 +144,10 @@ export function Workspace() {
         />
       )}
 
+      <footer lang="tl" className="border-t border-line px-6 py-2 text-center text-xs text-mute italic">
+        bakit ba kasi ang gulo ng data niyo?
+      </footer>
+
       {open === "columns" && (
         <ColumnDialog
           scan={scan}
