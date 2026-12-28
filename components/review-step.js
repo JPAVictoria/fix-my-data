@@ -19,17 +19,20 @@ import {
 import { BulkDialog, DownloadDialog } from "./review-dialogs";
 import { ReviewTable } from "./review-table";
 import { RowDetails } from "./row-details";
-import { Button, inputStyle } from "./ui";
+import { Button } from "./ui";
+
+const smallInput =
+  "h-7 rounded-md border border-line bg-white px-2 text-xs text-ink placeholder:text-mute hover:border-mute";
 
 const COUNTS = [
   ["match", "Matches"],
-  ["likely", "Likely matches"],
+  ["likely", "Likely"],
   ["review", "Needs review"],
   ["none", "No match"],
   ["duplicate", "Duplicates"],
 ];
 const EXTRA_COUNTS = [
-  ["missing", "Missing from file"],
+  ["missing", "Missing"],
   ["blank", "Blank"],
 ];
 
@@ -39,11 +42,35 @@ function Count({ label, value, active, onClick }) {
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`border-b-2 px-1 pt-1 pb-2 text-left hover:border-mute ${active ? "border-ink" : "border-transparent"}`}
+      className={`rounded-md px-2 py-1 whitespace-nowrap hover:text-ink ${active ? "bg-mist font-medium text-ink" : "text-mute"}`}
     >
-      <span className="block text-lg leading-6 font-semibold tabular-nums">{value.toLocaleString("en-US")}</span>
-      <span className="block text-xs text-mute">{label}</span>
+      {label} <span className="tabular-nums">{value.toLocaleString("en-US")}</span>
     </button>
+  );
+}
+
+function Field({ label, value, onChange, children }) {
+  return (
+    <label className="flex items-center justify-between gap-3">
+      {label}
+      <select
+        aria-label={label}
+        className={`${smallInput} w-44`}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+
+function Tick({ checked, onChange, children }) {
+  return (
+    <label className="flex items-center gap-2">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      {children}
+    </label>
   );
 }
 
@@ -90,133 +117,126 @@ export function ReviewStep({ file, result, review, onReview, onDownloaded }) {
 
   const isFiltered = JSON.stringify({ ...filters, hideFine: true }) !== JSON.stringify(noFilters);
 
+  const activeFilters = [filters.reason, filters.status, filters.column].filter((one) => one !== "all").length;
+
   return (
     <>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 px-6 pt-4">
-        <Count
-          label="Total rows"
-          value={file.data.rows.length}
-          active={!isFiltered && !filters.hideFine}
-          onClick={() => setFilters({ ...noFilters, hideFine: false })}
-        />
-        {[...COUNTS, ...EXTRA_COUNTS.filter(([key]) => counts[key] > 0)].map(([key, label]) => (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2 text-xs">
+        <div
+          className="mr-auto flex flex-wrap items-center"
+          title={columns.size > 1 ? `Counts after total rows add up all ${columns.size} checked columns` : undefined}
+        >
           <Count
-            key={key}
-            label={label}
-            value={counts[key]}
-            active={filters.level === key}
-            onClick={() => filter({ level: filters.level === key ? "all" : key })}
+            label="Total rows"
+            value={file.data.rows.length}
+            active={!isFiltered && !filters.hideFine}
+            onClick={() => setFilters({ ...noFilters, hideFine: false })}
           />
-        ))}
-        <div className="ml-auto flex items-center gap-2 pb-2">
-          <Button disabled={!review.past.length} onClick={() => onReview(undo)}>
+          {[...COUNTS, ...EXTRA_COUNTS.filter(([key]) => counts[key] > 0)].map(([key, label]) => (
+            <Count
+              key={key}
+              label={label}
+              value={counts[key]}
+              active={filters.level === key}
+              onClick={() => filter({ level: filters.level === key ? "all" : key })}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <input
+            type="search"
+            aria-label="Search names"
+            placeholder="Search"
+            className={`${smallInput} w-32`}
+            value={filters.search}
+            onChange={(event) => filter({ search: event.target.value })}
+          />
+          <div
+            className="relative"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setOpen(null);
+            }}
+          >
+            <Button
+              small
+              quiet
+              aria-expanded={open === "filters"}
+              onClick={() => setOpen(open === "filters" ? null : "filters")}
+            >
+              Filters{activeFilters > 0 && ` (${activeFilters})`}
+            </Button>
+            {open === "filters" && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setOpen(null)} />
+                <div className="absolute top-full right-0 z-50 mt-1 flex w-72 flex-col gap-3 rounded-lg border border-line bg-white p-4 shadow-lg">
+                  <Field
+                    label="Reason"
+                    value={filters.reason}
+                    onChange={(reason) => filter({ reason, onlyReason: false })}
+                  >
+                    <option value="all">Any</option>
+                    {reasons.map((id) => (
+                      <option key={id} value={id}>
+                        {REASONS[id]}
+                      </option>
+                    ))}
+                  </Field>
+                  {filters.reason !== "all" && (
+                    <Tick checked={filters.onlyReason} onChange={(onlyReason) => filter({ onlyReason })}>
+                      Only this reason
+                    </Tick>
+                  )}
+                  <Field label="Status" value={filters.status} onChange={(status) => filter({ status })}>
+                    <option value="all">Any</option>
+                    {Object.entries(STATUSES).map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </Field>
+                  {columns.size > 1 && (
+                    <Field label="Column" value={filters.column} onChange={(column) => filter({ column })}>
+                      <option value="all">All</option>
+                      {[...columns].map(([index, name]) => (
+                        <option key={index} value={index}>
+                          {name}
+                        </option>
+                      ))}
+                    </Field>
+                  )}
+                  <Tick checked={filters.hideFine} onChange={(hideFine) => filter({ hideFine })}>
+                    Hide rows with nothing to fix
+                  </Tick>
+                  <Tick checked={showOthers} onChange={setShowOthers}>
+                    Show other columns
+                  </Tick>
+                </div>
+              </>
+            )}
+          </div>
+          {isFiltered && (
+            <Button small quiet onClick={() => setFilters({ ...noFilters, hideFine: filters.hideFine })}>
+              Clear
+            </Button>
+          )}
+          <Button small quiet disabled={!review.past.length} onClick={() => onReview(undo)}>
             Undo
           </Button>
-          <Button disabled={!review.future.length} onClick={() => onReview(redo)}>
+          <Button small quiet disabled={!review.future.length} onClick={() => onReview(redo)}>
             Redo
           </Button>
-          <Button primary onClick={() => setOpen("download")}>
+          <Button small onClick={() => setOpen("download")}>
             Download
+          </Button>
+          <Button small primary disabled={!acceptable.length} onClick={() => setOpen("bulk")}>
+            Accept all ({acceptable.length.toLocaleString("en-US")})
           </Button>
         </div>
       </div>
-      {columns.size > 1 && (
-        <p className="px-6 pt-1 text-xs text-mute">
-          Counts after total rows add up all {columns.size} checked columns.
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2 border-y border-line px-6 py-3 text-sm">
-        <input
-          type="search"
-          aria-label="Search names"
-          placeholder="Search names"
-          className={`${inputStyle} w-48`}
-          value={filters.search}
-          onChange={(event) => filter({ search: event.target.value })}
-        />
-        <select
-          aria-label="Reason"
-          className={inputStyle}
-          value={filters.reason}
-          onChange={(event) => filter({ reason: event.target.value, onlyReason: false })}
-        >
-          <option value="all">Any reason</option>
-          {reasons.map((id) => (
-            <option key={id} value={id}>
-              {REASONS[id]}
-            </option>
-          ))}
-        </select>
-        {filters.reason !== "all" && (
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={filters.onlyReason}
-              onChange={(event) => filter({ onlyReason: event.target.checked })}
-            />
-            Only this reason
-          </label>
-        )}
-        <select
-          aria-label="Status"
-          className={inputStyle}
-          value={filters.status}
-          onChange={(event) => filter({ status: event.target.value })}
-        >
-          <option value="all">Any status</option>
-          {Object.entries(STATUSES).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-        {columns.size > 1 && (
-          <select
-            aria-label="Column"
-            className={inputStyle}
-            value={filters.column}
-            onChange={(event) => filter({ column: event.target.value })}
-          >
-            <option value="all">All columns</option>
-            {[...columns].map(([index, name]) => (
-              <option key={index} value={index}>
-                {name}
-              </option>
-            ))}
-          </select>
-        )}
-        {isFiltered && (
-          <Button onClick={() => setFilters({ ...noFilters, hideFine: filters.hideFine })}>Clear filters</Button>
-        )}
-        <label className="ml-2 flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={filters.hideFine}
-            onChange={(event) => filter({ hideFine: event.target.checked })}
-          />
-          Hide rows with nothing to fix
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={showOthers}
-            onChange={(event) => setShowOthers(event.target.checked)}
-          />
-          Show other columns
-        </label>
-        <Button
-          primary={acceptable.length > 0}
-          className="ml-auto"
-          disabled={!acceptable.length}
-          onClick={() => setOpen("bulk")}
-        >
-          Accept all ({acceptable.length.toLocaleString("en-US")})
-        </Button>
-      </div>
 
       {duplicates.length > 0 && (
-        <p role="status" className="border-b border-line bg-mist px-6 py-2 text-sm">
+        <p role="status" className="border-b border-line bg-mist px-6 py-1.5 text-xs">
           Different names now share the same final value: {duplicates.slice(0, 3).join(", ")}
           {duplicates.length > 3 && ` and ${duplicates.length - 3} more`}.{" "}
           <button
@@ -240,6 +260,7 @@ export function ReviewStep({ file, result, review, onReview, onDownloaded }) {
           onDecide={apply}
           file={file.data}
           showOthers={showOthers}
+          showColumn={columns.size > 1}
         />
         {selected && (
           <RowDetails

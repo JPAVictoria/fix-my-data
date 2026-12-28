@@ -7,11 +7,13 @@ import { LEVELS } from "@/lib/review";
 export const inputStyle =
   "h-9 rounded-md border border-line bg-white px-3 text-sm font-normal text-ink placeholder:text-mute hover:border-mute";
 
-export function Button({ primary = false, small = false, className = "", ...props }) {
+export function Button({ primary = false, quiet = false, small = false, className = "", ...props }) {
   const look = primary
     ? "bg-ink text-white hover:bg-black disabled:bg-mark disabled:text-mute"
-    : "border border-line bg-white text-ink hover:border-ink disabled:border-line disabled:text-mute";
-  const size = small ? "h-7 px-2.5 text-xs" : "h-9 px-4 text-sm";
+    : quiet
+      ? "text-mute hover:bg-mist hover:text-ink disabled:bg-transparent disabled:opacity-40"
+      : "border border-line bg-white text-ink hover:border-ink disabled:border-line disabled:text-mute";
+  const size = small ? "h-7 px-2 text-xs" : "h-9 px-4 text-sm";
   return (
     <button
       type="button"
@@ -70,9 +72,9 @@ export function ConfirmDialog({ title, action, onConfirm, onClose, children }) {
 }
 
 const LEVEL_LOOK = {
-  likely: "bg-mark px-1.5",
-  review: "border border-ink px-1.5",
-  none: "border border-dashed border-mute px-1.5",
+  likely: "bg-mist px-1.5",
+  review: "border border-mute px-1.5",
+  none: "border border-dashed border-mark px-1.5 text-mute",
 };
 
 export function LevelTag({ level }) {

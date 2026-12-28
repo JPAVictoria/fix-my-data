@@ -5,7 +5,7 @@ import { REASONS } from "@/lib/matching/reasons";
 import { STATUSES, accept, finalValue, keep, statusOf } from "@/lib/review";
 import { Button, Difference, LevelTag } from "./ui";
 
-const ROW_HEIGHT = 44;
+const ROW_HEIGHT = 36;
 const EXTRA_ROWS = 10;
 // Taller than any common screen, so there is no need to measure the container.
 const ROWS_ON_SCREEN = Math.ceil(2200 / ROW_HEIGHT);
@@ -29,13 +29,14 @@ function suggestionText(item) {
   return <Difference value={item.suggested} other={item.original || null} side="b" />;
 }
 
-export function ReviewTable({ items, decisions, sort, onSort, selectedId, onSelect, onDecide, file, showOthers }) {
+export function ReviewTable({ items, decisions, sort, onSort, selectedId, onSelect, onDecide, file, showOthers, showColumn }) {
+  const main = COLUMNS.filter((column) => showColumn || column.key !== "column");
   const [scrolled, setScrolled] = useState(0);
   const checked = new Set(items.map((item) => item.column));
   const others = showOthers
     ? file.columns.filter((column) => checked.size !== 1 || !checked.has(column.index))
     : [];
-  const template = [...COLUMNS.map((column) => column.width), ...others.map(() => "160px")].join(" ");
+  const template = [...main.map((column) => column.width), ...others.map(() => "160px")].join(" ");
 
   const start = Math.max(0, Math.min(scrolled, items.length - ROWS_ON_SCREEN) - EXTRA_ROWS);
   const shown = items.slice(start, start + ROWS_ON_SCREEN + 2 * EXTRA_ROWS);
@@ -49,12 +50,12 @@ export function ReviewTable({ items, decisions, sort, onSort, selectedId, onSele
       role="table"
       aria-label="Review"
       aria-rowcount={items.length + 1}
-      className="min-w-0 flex-1 overflow-auto text-sm"
+      className="min-w-0 flex-1 overflow-auto text-[13px]"
       onScroll={(event) => setScrolled(Math.floor(event.currentTarget.scrollTop / ROW_HEIGHT))}
     >
-      <div style={{ minWidth: 1340 + others.length * 160 }}>
+      <div style={{ minWidth: (showColumn ? 1300 : 1180) + others.length * 160 }}>
         <div role="row" className="sticky top-0 z-20 grid bg-white" style={{ gridTemplateColumns: template }}>
-          {COLUMNS.map((column) => {
+          {main.map((column) => {
             const active = sort.key === column.key;
             const pinned = { row: stickyRow, original: stickyOriginal }[column.key] ?? "";
             return (
@@ -62,7 +63,7 @@ export function ReviewTable({ items, decisions, sort, onSort, selectedId, onSele
                 key={column.key}
                 role="columnheader"
                 aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"}
-                className={`${cell} ${pinned} h-9 bg-white text-xs font-medium text-mute`}
+                className={`${cell} ${pinned} h-8 bg-white text-xs text-mute`}
               >
                 <button
                   type="button"
@@ -79,7 +80,7 @@ export function ReviewTable({ items, decisions, sort, onSort, selectedId, onSele
             <div
               key={column.index}
               role="columnheader"
-              className={`${cell} h-9 bg-white text-xs font-medium text-mute`}
+              className={`${cell} h-8 bg-white text-xs text-mute`}
             >
               <span className="truncate">{column.name}</span>
             </div>
@@ -115,9 +116,11 @@ export function ReviewTable({ items, decisions, sort, onSort, selectedId, onSele
                   <Difference value={item.original} other={item.suggested} side="a" />
                 </button>
               </div>
-              <div role="cell" className={`${box} text-mute`}>
-                <span className="truncate">{item.columnName}</span>
-              </div>
+              {showColumn && (
+                <div role="cell" className={`${box} text-mute`}>
+                  <span className="truncate">{item.columnName}</span>
+                </div>
+              )}
               <div role="cell" className={box}>
                 <span className="truncate" title={item.suggested ?? undefined}>
                   {suggestionText(item)}
@@ -134,24 +137,24 @@ export function ReviewTable({ items, decisions, sort, onSort, selectedId, onSele
               </div>
               <div role="cell" className={box}>
                 {status === "pending" && !item.tie && item.suggested !== null ? (
-                  <span className="flex gap-1.5" onClick={(event) => event.stopPropagation()}>
-                    <Button small aria-label={`Accept ${item.suggested}`} onClick={() => onDecide([accept(item)])}>
+                  <span className="-ml-2 flex" onClick={(event) => event.stopPropagation()}>
+                    <Button small quiet aria-label={`Accept ${item.suggested}`} onClick={() => onDecide([accept(item)])}>
                       Accept
                     </Button>
-                    <Button small aria-label={`Keep ${item.original}`} onClick={() => onDecide([keep(item)])}>
+                    <Button small quiet aria-label={`Keep ${item.original}`} onClick={() => onDecide([keep(item)])}>
                       Keep
                     </Button>
                   </span>
                 ) : (
                   <span className={status === "none" ? "text-mute" : ""}>
-                    {item.locked ? "Formula" : STATUSES[status]}
+                    {item.locked ? "Formula" : status === "none" ? "–" : STATUSES[status]}
                   </span>
                 )}
               </div>
               <div role="cell" className={box}>
                 <span
                   title={final}
-                  className={`truncate ${final === item.original ? "text-mute" : "rounded-xs bg-mark px-1 font-medium"}`}
+                  className={`truncate ${final === item.original ? "text-mute" : "font-medium"}`}
                 >
                   {final}
                 </span>

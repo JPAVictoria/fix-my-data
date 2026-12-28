@@ -56,20 +56,20 @@ export function RowDetails({
   return (
     <aside
       aria-label="Row details"
-      className="fixed inset-0 z-30 overflow-y-auto border-line bg-white text-sm sm:absolute sm:left-auto sm:w-96 sm:border-l xl:static xl:shrink-0"
+      className="fixed inset-0 z-30 overflow-y-auto border-line bg-white text-[13px] sm:absolute sm:left-auto sm:w-96 sm:border-l xl:static xl:shrink-0"
     >
       <div className="sticky top-0 flex items-center gap-2 bg-white px-5 py-3">
         <h2 className="mr-auto font-semibold">
           {inFile ? `Row ${item.rowNumber}` : "Missing from the file"}
           <span className="ml-2 font-normal text-mute">{item.columnName}</span>
         </h2>
-        <Button small disabled={!onPrevious} onClick={onPrevious}>
+        <Button small quiet disabled={!onPrevious} onClick={onPrevious}>
           Previous
         </Button>
-        <Button small disabled={!onNext} onClick={onNext}>
+        <Button small quiet disabled={!onNext} onClick={onNext}>
           Next
         </Button>
-        <Button small onClick={onClose}>
+        <Button small quiet onClick={onClose}>
           Close
         </Button>
       </div>

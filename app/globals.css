@@ -3,9 +3,9 @@
 @theme inline {
   --color-ink: #161616;
   --color-mute: #666666;
-  --color-line: #e2e2e2;
+  --color-line: #ebebeb;
   --color-mist: #f3f3f3;
-  --color-mark: #dcdcdc;
+  --color-mark: #e4e4e4;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

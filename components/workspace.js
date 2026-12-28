@@ -96,15 +96,18 @@ export function Workspace() {
     setProblem(null);
   };
 
-  const headerButton = "text-sm text-mute hover:text-ink";
+  const headerButton = "text-xs text-mute hover:text-ink";
   return (
     <div className={`flex flex-col ${result ? "h-dvh" : "min-h-dvh"}`}>
-      <header className="flex items-center gap-5 border-b border-line px-6 py-3">
-        <span className="mr-auto text-sm font-semibold">Fix My Data</span>
+      <header className="flex items-center gap-5 border-b border-line px-6 py-2.5">
+        <span className="mr-auto truncate text-[13px] font-semibold">
+          Fix My Data
+          {result && <span className="ml-3 font-normal text-mute">{file.opened.name}</span>}
+        </span>
         {result && (
           <>
             <button type="button" className={headerButton} onClick={() => (hasDecisions ? setOpen("confirmColumns") : scanColumns())}>
-              Change columns
+              Columns
             </button>
             <button type="button" className={headerButton} onClick={() => (hasDecisions ? setOpen("confirmStart") : startOver())}>
               Start over
@@ -112,7 +115,7 @@ export function Workspace() {
           </>
         )}
         <button type="button" className={headerButton} onClick={() => setOpen("settings")}>
-          Aliases and settings
+          Settings
         </button>
       </header>
 
